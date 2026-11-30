@@ -104,6 +104,99 @@ export function createApp({ db = createDatabase(), getPuzzle = createBananaServi
     response.json({ user: request.session.user, results });
   });
 
+  app.get('/api/leaderboard', requirePlayer, (request, response) => {
+    const limit = Number(request.query.limit ?? 10);
+    if (!Number.isInteger(limit) || (limit !== 10 && limit !== 50)) {
+      return sendError(response, 400, 'Leaderboard limit must be 10 or 50.');
+    }
+
+    try {
+      const leaderboard = db.prepare(`
+        WITH best_attempts AS (
+          SELECT gr.user_id,
+                 u.username,
+                 gr.final_score AS score,
+                 gr.completed_at AS completedAt,
+                 gr.id AS resultId
+          FROM game_results gr
+          JOIN users u ON u.id = gr.user_id
+          WHERE gr.result = 'completed'
+        ),
+        per_player AS (
+          SELECT *,
+                 ROW_NUMBER() OVER (
+                   PARTITION BY user_id
+                   ORDER BY score DESC, completedAt ASC, resultId ASC
+                 ) AS playerRow
+          FROM best_attempts
+        ),
+        ranked AS (
+          SELECT *,
+                 ROW_NUMBER() OVER (
+                   ORDER BY score DESC, completedAt ASC, user_id ASC
+                 ) AS rank
+          FROM per_player
+          WHERE playerRow = 1
+        )
+        SELECT rank, username, score, completedAt,
+               CASE WHEN user_id = ? THEN 1 ELSE 0 END AS isCurrentPlayer
+        FROM ranked
+        ORDER BY rank
+        LIMIT ?
+      `).all(request.session.user.id, limit);
+
+      const currentPlayerRow = db.prepare(`
+        WITH best_attempts AS (
+          SELECT gr.user_id,
+                 u.username,
+                 gr.final_score AS score,
+                 gr.completed_at AS completedAt,
+                 gr.id AS resultId
+          FROM game_results gr
+          JOIN users u ON u.id = gr.user_id
+          WHERE gr.result = 'completed'
+        ),
+        per_player AS (
+          SELECT *,
+                 ROW_NUMBER() OVER (
+                   PARTITION BY user_id
+                   ORDER BY score DESC, completedAt ASC, resultId ASC
+                 ) AS playerRow
+          FROM best_attempts
+        ),
+        ranked AS (
+          SELECT *,
+                 ROW_NUMBER() OVER (
+                   ORDER BY score DESC, completedAt ASC, user_id ASC
+                 ) AS rank
+          FROM per_player
+          WHERE playerRow = 1
+        )
+        SELECT rank, username, score
+        FROM ranked
+        WHERE user_id = ?
+      `).get(request.session.user.id);
+
+      return response.json({
+        leaderboard: leaderboard.map(row => ({
+          rank: row.rank,
+          username: row.username,
+          score: row.score,
+          completedAt: row.completedAt,
+          isCurrentPlayer: Boolean(row.isCurrentPlayer)
+        })),
+        currentPlayer: currentPlayerRow ? {
+          rank: currentPlayerRow.rank,
+          username: currentPlayerRow.username,
+          score: currentPlayerRow.score
+        } : null
+      });
+    } catch (error) {
+      console.error(error);
+      return sendError(response, 500, 'The leaderboard could not be loaded. Please try again.');
+    }
+  });
+
   app.post('/api/game/start', requirePlayer, requireCsrf, (request, response) => {
     const result = db.prepare(`INSERT INTO game_attempts(user_id) VALUES(?)`).run(request.session.user.id);
     const attempt = db.prepare('SELECT * FROM game_attempts WHERE id = ?').get(result.lastInsertRowid);

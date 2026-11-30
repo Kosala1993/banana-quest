@@ -43,6 +43,7 @@ PowerShell may block the `npm.ps1` shim due to its execution policy. The `npm.cm
 6. If the external Banana service is unavailable, the page offers a retry message and a distinct **offline sample** mode. The source is labelled in the game.
 
 Use the profile control for saved results. Logging out destroys the server session.
+Registered players can also open **Jungle Champions** from the welcome, game, and end screens. The leaderboard ranks one best completed Level 1 result per player.
 
 ## Technology and architecture
 

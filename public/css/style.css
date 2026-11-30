@@ -145,6 +145,38 @@ input:focus { border-color: var(--leaf); outline: 2px solid rgba(54,119,91,.18);
 .toast { position: fixed; right: 20px; bottom: 20px; max-width: min(440px, calc(100% - 40px)); padding: 12px 16px; color: white; background: var(--forest-deep); border-radius: 4px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; }
 .toast.visible { opacity: 1; transform: translateY(0); }
 
+.leaderboard-dialog { width: min(760px, calc(100% - 30px)); max-height: calc(100vh - 40px); border: 1px solid #cbd9bd; border-radius: 12px; padding: 24px; color: var(--ink); background: radial-gradient(circle at 88% 8%, #f3dfa0 0, transparent 19%), var(--paper); box-shadow: 0 24px 80px rgba(15,43,33,.38); }
+.leaderboard-dialog::backdrop { background: rgba(18,47,37,.62); backdrop-filter: blur(3px); }
+.leaderboard-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.leaderboard-heading h2 { margin: 0; font: 34px "Paytone One", Georgia, serif; }
+.leaderboard-subtitle { margin: 5px 0 0; color: var(--muted); }
+.leaderboard-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 10px; }
+.leaderboard-limit-buttons { display: flex; gap: 8px; }
+.leaderboard-limit { min-height: 38px; border: 1px solid #b7c9a9; border-radius: 20px; padding: 0 14px; color: var(--forest); background: rgba(255,255,255,.72); font-weight: 700; }
+.leaderboard-limit.active { color: white; background: var(--forest); border-color: var(--forest); }
+.leaderboard-status { min-height: 20px; margin: 8px 0; color: var(--muted); font-size: 13px; }
+.leaderboard-content { min-height: 120px; }
+.leaderboard-empty, .leaderboard-error { margin: 18px 0; border: 1px dashed #b9c8ad; border-radius: 8px; padding: 30px 18px; text-align: center; color: #58705f; background: rgba(255,255,255,.6); }
+.leaderboard-table { width: 100%; border-collapse: separate; border-spacing: 0 7px; }
+.leaderboard-table th { padding: 4px 10px; color: var(--muted); font-size: 10px; text-align: left; text-transform: uppercase; letter-spacing: .7px; }
+.leaderboard-table td { padding: 12px 10px; background: rgba(255,255,255,.82); border-top: 1px solid #e4e8da; border-bottom: 1px solid #e4e8da; }
+.leaderboard-table td:first-child { border-left: 1px solid #e4e8da; border-radius: 8px 0 0 8px; }
+.leaderboard-table td:last-child { border-right: 1px solid #e4e8da; border-radius: 0 8px 8px 0; }
+.leaderboard-row.current-player td { background: #edf5df; border-color: #9bbd91; }
+.leaderboard-row.rank-1 td { background: #fff3bd; border-color: #dec36a; }
+.leaderboard-row.rank-2 td { background: #edf1ef; border-color: #bdc9c3; }
+.leaderboard-row.rank-3 td { background: #f7dfc9; border-color: #d6ad82; }
+.rank-number { width: 54px; color: var(--forest); font: 17px "Paytone One", Georgia, serif; }
+.player-name-cell { font-weight: 700; }
+.champion-badge, .completed-badge, .you-badge { display: inline-block; border-radius: 12px; padding: 3px 7px; font-size: 10px; white-space: nowrap; }
+.champion-badge { color: #6e5317; background: #f5d66e; }
+.completed-badge { color: var(--forest); background: #dcebbb; }
+.you-badge { margin-left: 6px; color: white; background: var(--leaf); }
+.score-cell { color: var(--forest); font-weight: 800; }
+.completion-date { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.current-player-card { margin: 12px 0 4px; border: 1px solid #a5bd98; border-radius: 8px; padding: 12px 14px; background: #edf5df; font-size: 13px; }
+.leaderboard-footer { display: flex; justify-content: flex-end; margin-top: 14px; }
+
 @media (max-width: 760px) {
   .welcome-layout { grid-template-columns: 1fr; gap: 3px; padding-top: 45px; }
   .welcome-copy h1 { font-size: 51px; }
@@ -183,4 +215,10 @@ input:focus { border-color: var(--leaf); outline: 2px solid rgba(54,119,91,.18);
   .game-layout { width: calc(100% - 28px); }
   .answer-controls { align-items: stretch; }
   .answer-controls .button { padding-inline: 10px; }
+  .leaderboard-dialog { padding: 18px 14px; }
+  .leaderboard-heading h2 { font-size: 27px; }
+  .leaderboard-controls { align-items: flex-end; }
+  .leaderboard-table th:nth-child(4), .leaderboard-table td:nth-child(4) { display: none; }
+  .leaderboard-table th, .leaderboard-table td { padding-inline: 6px; }
+  .completion-date { white-space: normal; }
 }
