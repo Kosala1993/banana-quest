@@ -140,6 +140,99 @@ describe('Banana Quest application', () => {
     assert.equal(otherState.body.attempt.score, 0);
     assert.equal(otherState.body.attempt.checkpoint, 0);
   });
+
+  it('returns an empty leaderboard, rejects invalid limits, and rejects unauthorized access', async () => {
+    await playerAgent.get('/api/leaderboard').expect(401);
+    await registerAndLogin();
+    const empty = await playerAgent.get('/api/leaderboard?limit=10').expect(200);
+    assert.deepEqual(empty.body, { leaderboard: [], currentPlayer: null });
+    await playerAgent.get('/api/leaderboard?limit=11').expect(400);
+    await playerAgent.post('/api/leaderboard').set('X-CSRF-Token', csrf).send({ score: 3000 }).expect(404);
+  });
+
+  it('ranks completed players, excludes unfinished and game-over results, and keeps one best attempt per player', async () => {
+    await registerAndLogin();
+    const playerId = db.prepare('SELECT id FROM users WHERE username = ?').get('jungle_fox').id;
+    const addResult = (userId, username, score, completedAt, result = 'completed') => {
+      const attempt = db.prepare('INSERT INTO game_attempts(user_id, score, status, completed_at) VALUES(?, ?, ?, ?)').run(
+        userId,
+        score,
+        result === 'completed' ? 'completed' : result === 'game_over' ? 'game_over' : 'active',
+        completedAt
+      ).lastInsertRowid;
+      db.prepare('INSERT INTO game_results(user_id, attempt_id, final_score, result, completed_at) VALUES(?, ?, ?, ?, ?)')
+        .run(userId, attempt, score, result, completedAt);
+    };
+    addResult(playerId, 'jungle_fox', 2000, '2026-11-10T10:00:00Z');
+    addResult(playerId, 'jungle_fox', 3000, '2026-11-12T10:00:00Z');
+    addResult(playerId, 'jungle_fox', 2500, '2026-11-11T10:00:00Z');
+
+    const secondId = db.prepare('INSERT INTO users(username, email, password_hash) VALUES(?, ?, ?)')
+      .run('second_fox', 'second@example.com', 'unused').lastInsertRowid;
+    addResult(secondId, 'second_fox', 3000, '2026-11-11T10:00:00Z');
+    addResult(secondId, 'second_fox', 2800, '2026-11-09T10:00:00Z');
+    const thirdId = db.prepare('INSERT INTO users(username, email, password_hash) VALUES(?, ?, ?)')
+      .run('third_fox', 'third@example.com', 'unused').lastInsertRowid;
+    addResult(thirdId, 'third_fox', 1000, '2026-11-13T10:00:00Z', 'game_over');
+    addResult(thirdId, 'third_fox', 900, '2026-11-14T10:00:00Z', 'active');
+
+    const response = await playerAgent.get('/api/leaderboard?limit=10').expect(200);
+    assert.equal(response.body.leaderboard.length, 2);
+    assert.equal(response.body.leaderboard[0].username, 'second_fox');
+    assert.equal(response.body.leaderboard[0].score, 3000);
+    assert.equal(response.body.leaderboard[1].username, 'jungle_fox');
+    assert.equal(response.body.leaderboard[1].score, 3000);
+    assert.equal(response.body.leaderboard[1].isCurrentPlayer, true);
+    assert.equal(response.body.currentPlayer.rank, 2);
+  });
+
+  it('uses earlier completion time, then user ID for deterministic tied rankings', async () => {
+    await registerAndLogin();
+    const firstId = db.prepare('SELECT id FROM users WHERE username = ?').get('jungle_fox').id;
+    const insertResult = (userId, score, completedAt) => {
+      const attemptId = db.prepare('INSERT INTO game_attempts(user_id, score, status, completed_at) VALUES(?, ?, ?, ?)')
+        .run(userId, score, 'completed', completedAt).lastInsertRowid;
+      db.prepare('INSERT INTO game_results(user_id, attempt_id, final_score, result, completed_at) VALUES(?, ?, ?, ?, ?)')
+        .run(userId, attemptId, score, 'completed', completedAt);
+    };
+    insertResult(firstId, 3000, '2026-11-12T10:00:00Z');
+    const tiedSecondId = db.prepare('INSERT INTO users(username, email, password_hash) VALUES(?, ?, ?)')
+      .run('second_tie', 'tie2@example.com', 'unused').lastInsertRowid;
+    insertResult(tiedSecondId, 3000, '2026-11-11T10:00:00Z');
+    const tiedThirdId = db.prepare('INSERT INTO users(username, email, password_hash) VALUES(?, ?, ?)')
+      .run('third_tie', 'tie3@example.com', 'unused').lastInsertRowid;
+    insertResult(tiedThirdId, 3000, '2026-11-11T10:00:00Z');
+
+    const response = await playerAgent.get('/api/leaderboard?limit=50').expect(200);
+    assert.deepEqual(response.body.leaderboard.map(row => row.rank), [1, 2, 3]);
+    assert.equal(response.body.leaderboard[0].username, 'second_tie');
+    assert.equal(response.body.leaderboard[1].username, 'third_tie');
+    assert.equal(response.body.leaderboard[2].username, 'jungle_fox');
+  });
+
+  it('shows a qualifying current player outside the Top 10 and supports both limits', async () => {
+    await registerAndLogin();
+    const currentId = db.prepare('SELECT id FROM users WHERE username = ?').get('jungle_fox').id;
+    for (let index = 1; index <= 12; index += 1) {
+      const userId = db.prepare('INSERT INTO users(username, email, password_hash) VALUES(?, ?, ?)')
+        .run(`rank_${index}`, `rank${index}@example.com`, 'unused').lastInsertRowid;
+      const attemptId = db.prepare('INSERT INTO game_attempts(user_id, score, status, completed_at) VALUES(?, ?, ?, ?)')
+        .run(userId, 3000 - index * 100, 'completed', `2026-11-${String(index).padStart(2, '0')}T10:00:00Z`).lastInsertRowid;
+      db.prepare('INSERT INTO game_results(user_id, attempt_id, final_score, result, completed_at) VALUES(?, ?, ?, ?, ?)')
+        .run(userId, attemptId, 3000 - index * 100, 'completed', `2026-11-${String(index).padStart(2, '0')}T10:00:00Z`);
+    }
+    const attemptId = db.prepare('INSERT INTO game_attempts(user_id, score, status, completed_at) VALUES(?, ?, ?, ?)')
+      .run(currentId, 100, 'completed', '2026-12-01T10:00:00Z').lastInsertRowid;
+    db.prepare('INSERT INTO game_results(user_id, attempt_id, final_score, result, completed_at) VALUES(?, ?, ?, ?, ?)')
+      .run(currentId, attemptId, 100, 'completed', '2026-12-01T10:00:00Z');
+
+    const top10 = await playerAgent.get('/api/leaderboard?limit=10').expect(200);
+    assert.equal(top10.body.leaderboard.length, 10);
+    assert.equal(top10.body.currentPlayer.rank, 13);
+    assert.equal(top10.body.leaderboard.some(row => row.isCurrentPlayer), false);
+    const top50 = await playerAgent.get('/api/leaderboard?limit=50').expect(200);
+    assert.equal(top50.body.leaderboard.length, 13);
+  });
 });
 
 describe('Banana API adapter', () => {

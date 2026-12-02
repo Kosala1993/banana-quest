@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Paytone+One&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/leaderboard.js"></script>
   <script type="module" src="/js/app.js"></script>
 </head>
 <body>
@@ -29,6 +30,7 @@
             <button class="button button-primary" id="continue-button" type="button">Continue adventure</button>
             <button class="button button-quiet" id="restart-button" type="button">Start a new attempt</button>
             <button class="text-button" id="profile-button" type="button">Player profile and results</button>
+            <button class="button button-quiet" id="welcome-leaderboard-button" type="button">View Leaderboard</button>
           </div>
           <p class="session-note">Your progress is saved to your player account.</p>
         </div>
@@ -80,7 +82,7 @@
     </section>
 
     <section class="screen game-screen hidden" id="game-screen" aria-labelledby="game-title">
-      <header class="game-topbar"><a class="wordmark" href="/" data-home><span class="brand-mark">B</span> Banana Quest</a><div class="player-chip"><span class="player-dot"></span><span id="player-name"></span></div><div class="topbar-actions"><button class="text-button audio-toggle" type="button" aria-pressed="true">Sound: on</button><button class="text-button" id="profile-game-button" type="button">Profile</button><button class="text-button" type="button" data-logout>Log out</button></div></header>
+      <header class="game-topbar"><a class="wordmark" href="/" data-home><span class="brand-mark">B</span> Banana Quest</a><div class="player-chip"><span class="player-dot"></span><span id="player-name"></span></div><div class="topbar-actions"><button class="text-button audio-toggle" type="button" aria-pressed="true">Sound: on</button><button class="text-button" id="profile-game-button" type="button">Profile</button><button class="text-button" type="button" data-leaderboard>Leaderboard</button><button class="text-button" type="button" data-logout>Log out</button></div></header>
       <div class="game-heading"><div><p class="eyebrow">Level 1 · The Lost Jungle</p><h1 id="game-title">Follow the jungle path</h1></div><div class="level-progress"><span id="progress-label">0 / 30</span><div class="progress-track"><span id="progress-fill"></span></div><span class="progress-caption">checkpoints</span></div></div>
       <div class="world-window" id="world-window" aria-label="Connected jungle adventure world">
         <svg class="world-map" id="world-map" viewBox="0 0 3000 540" role="img" aria-label="Mountain, bridge, forest, cave, waterfall and ancient gate form one connected path">
@@ -130,9 +132,25 @@
       </div>
     </section>
 
-    <section class="screen end-screen hidden" id="end-screen" aria-labelledby="end-title"><div class="end-content"><p class="eyebrow" id="end-eyebrow">The Lost Jungle</p><h1 id="end-title">The path goes quiet.</h1><p id="end-copy"></p><div class="end-score"><span>Final score</span><strong id="end-score-value">0</strong></div><button class="button button-primary" id="end-restart" type="button">Restart Level</button><button class="text-button" data-logout type="button">Log out</button></div></section>
+    <section class="screen end-screen hidden" id="end-screen" aria-labelledby="end-title"><div class="end-content"><p class="eyebrow" id="end-eyebrow">The Lost Jungle</p><h1 id="end-title">The path goes quiet.</h1><p id="end-copy"></p><div class="end-score"><span>Final score</span><strong id="end-score-value">0</strong></div><button class="button button-primary" id="end-restart" type="button">Restart Level</button><button class="button button-quiet" type="button" data-leaderboard>View Leaderboard</button><button class="text-button" data-logout type="button">Log out</button></div></section>
 
     <dialog id="profile-dialog" class="profile-dialog"><div class="dialog-heading"><div><p class="eyebrow">Explorer record</p><h2>Player profile</h2></div><button class="icon-button" id="close-profile" type="button" aria-label="Close profile">×</button></div><p id="profile-username"></p><div id="results-list" class="results-list"></div></dialog>
+    <dialog id="leaderboard-dialog" class="leaderboard-dialog" aria-labelledby="leaderboard-title">
+      <div class="leaderboard-heading">
+        <div><p class="eyebrow">Level 1 · The Lost Jungle</p><h2 id="leaderboard-title">Jungle Champions</h2><p class="leaderboard-subtitle">Meet the explorers who escaped the Lost Jungle!</p></div>
+        <button class="icon-button" id="close-leaderboard" type="button" aria-label="Close leaderboard">×</button>
+      </div>
+      <div class="leaderboard-controls">
+        <div class="leaderboard-limit-buttons" role="group" aria-label="Leaderboard size">
+          <button class="leaderboard-limit active" type="button" data-limit="10">Top 10</button>
+          <button class="leaderboard-limit" type="button" data-limit="50">Top 50</button>
+        </div>
+        <button class="text-button" id="refresh-leaderboard" type="button">Refresh Rankings</button>
+      </div>
+      <p class="leaderboard-status" id="leaderboard-status" role="status" aria-live="polite"></p>
+      <div id="leaderboard-content" class="leaderboard-content"></div>
+      <div class="leaderboard-footer"><button class="button button-primary" id="leaderboard-back" type="button">Close / Back to Game</button></div>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <details class="audio-settings">
       <summary>Sound settings</summary>
