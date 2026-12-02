@@ -45,11 +45,22 @@ PowerShell may block the `npm.ps1` shim due to its execution policy. The `npm.cm
 Use the profile control for saved results. Logging out destroys the server session.
 Registered players can also open **Jungle Champions** from the welcome, game, and end screens. The leaderboard ranks one best completed Level 1 result per player.
 
+## Account security
+
+Password reset and authenticator-based two-factor authentication are available from the login screen and account security settings. For local reset-link testing, the example config explicitly enables a development-only inbox; open **http://localhost:3000/api/dev/mailbox** to retrieve the reset message. Generate and set a base64-encoded 32-byte `TOTP_ENCRYPTION_KEY` in `.env` to enable authenticator setup:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+```
+
+For deployments, set `EMAIL_DELIVERY_MODE=smtp` and configure the SMTP values and public HTTPS `APP_BASE_URL`; do not use the development inbox in production. See [account security setup and behavior](documentation/auth-security.md) for deployment configuration, recovery-code handling, and manual testing.
+
 ## Technology and architecture
 
 - Frontend: HTML, CSS, vanilla JavaScript modules, and an original inline SVG world.
 - Backend: Node.js and Express REST endpoints.
 - Persistence: SQLite through `better-sqlite3`; password hashes use `bcryptjs`.
+- Account security: expiring single-use password reset links, AES-256-GCM encrypted authenticator secrets, TOTP verification, and single-use hashed recovery codes.
 - Identity: `express-session` with a custom SQLite session store, HTTP-only `SameSite=Strict` cookies, session regeneration at login, and CSRF tokens for state-changing requests.
 - Interoperability: the backend retrieves puzzles from the Banana API; the answer stays in SQLite and is never sent to the browser.
 - Tests: Node's built-in test runner and Supertest, with an injected fake Banana service.
@@ -72,10 +83,13 @@ npm.cmd run check     # syntax-check the server entry point
 public/index.html          Welcome, account, introduction, game and results views
 public/css/style.css       Responsive visual design and animations
 public/js/app.js           UI events and REST client
+public/js/accountSecurity.js Account security settings and authenticator enrollment
 public/js/world.js         Checkpoint positions, camera follow and world effects
 server/app.js              Express routes, auth, sessions and game rules
 server/database.js         SQLite schema and connection
 server/sessionStore.js     SQLite-backed Express session store
+server/authSecurity.js     Reset-token, TOTP, encryption and recovery-code helpers
+server/emailService.js     SMTP delivery and explicit local development inbox
 server/bananaService.js    External API adapter and explicit offline sample provider
 test/app.test.js           HTTP and integration tests
 documentation/             Assignment-area and implementation notes

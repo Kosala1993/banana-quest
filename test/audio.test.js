@@ -100,10 +100,12 @@ it('connects all gameplay outcomes and transitions to their intended audio event
   let result;
   const context = vm.createContext({
     audioManager: manager, positionExplorer() {}, showCheckpointMarkers() {}, console,
+    URL, URLSearchParams, CustomEvent: class CustomEvent { constructor(type, options) { this.type = type; this.detail = options?.detail; } },
+    initializeAccountSecurity() {},
     document: { querySelector: node, getElementById: node,
       querySelectorAll: selector => selector === '.audio-toggle' ? [node('toggle1'), node('toggle2')] : [],
       addEventListener() {} },
-    window: { scrollTo() {}, setTimeout: fn => { fn(); } },
+    window: { scrollTo() {}, dispatchEvent() {}, setTimeout: fn => { fn(); }, location: { href: 'http://localhost/' } },
     fetch: async url => ({ ok: true, json: async () => url === '/api/session' ? {} : url === '/api/game/answer' ? result : url === '/api/game/start' ? { attempt: { ...result.attempt, status: 'active' } } : { puzzleId: 'next', imageUrl: '' } })
   });
   const source = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8').replace(/^import .*;\r?\n/gm, '');

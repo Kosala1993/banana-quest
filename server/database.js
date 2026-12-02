@@ -53,10 +53,52 @@ export function createDatabase(databasePath = process.env.DATABASE_PATH || path.
     CREATE TABLE IF NOT EXISTS quest_sessions (
       sid TEXT PRIMARY KEY,
       sess TEXT NOT NULL,
-      expires INTEGER NOT NULL
+      expires INTEGER NOT NULL,
+      user_id INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      used_at INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS user_mfa (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      secret_ciphertext TEXT,
+      secret_iv TEXT,
+      secret_tag TEXT,
+      enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0, 1)),
+      last_totp_step INTEGER,
+      pending_secret_ciphertext TEXT,
+      pending_secret_iv TEXT,
+      pending_secret_tag TEXT,
+      pending_expires_at INTEGER,
+      updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS recovery_codes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      code_hash TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      used_at INTEGER
     );
     CREATE INDEX IF NOT EXISTS attempts_by_user ON game_attempts(user_id, started_at DESC);
     CREATE INDEX IF NOT EXISTS sessions_by_expiry ON quest_sessions(expires);
+    CREATE INDEX IF NOT EXISTS reset_tokens_by_user ON password_reset_tokens(user_id, expires_at);
+    CREATE INDEX IF NOT EXISTS recovery_codes_by_user ON recovery_codes(user_id, used_at);
   `);
+  const sessionColumns = db.prepare('PRAGMA table_info(quest_sessions)').all();
+  if (!sessionColumns.some(column => column.name === 'user_id')) {
+    db.exec('ALTER TABLE quest_sessions ADD COLUMN user_id INTEGER');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS sessions_by_user ON quest_sessions(user_id)');
+  const legacySessions = db.prepare('SELECT sid, sess FROM quest_sessions WHERE user_id IS NULL').all();
+  const setSessionUser = db.prepare('UPDATE quest_sessions SET user_id = ? WHERE sid = ? AND user_id IS NULL');
+  for (const row of legacySessions) {
+    const stored = JSON.parse(row.sess);
+    const userId = stored.user?.id ?? stored.pendingAuth?.userId ?? null;
+    if (userId !== null) setSessionUser.run(userId, row.sid);
+  }
   return db;
 }

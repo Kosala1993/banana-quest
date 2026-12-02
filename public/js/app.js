@@ -1,7 +1,8 @@
 import { audioManager } from './audioManager.js';
 import { positionExplorer, showCheckpointMarkers } from './world.js';
+import { initializeAccountSecurity } from './accountSecurity.js';
 
-const screens = ['welcome-screen', 'auth-screen', 'intro-screen', 'game-screen', 'end-screen'];
+const screens = ['welcome-screen', 'auth-screen', 'forgot-screen', 'reset-screen', 'reset-success-screen', 'login-challenge-screen', 'recovery-login-screen', 'intro-screen', 'game-screen', 'end-screen'];
 const obstacles = ['Climb the Mountain', 'Cross the Broken Bridge', 'Dark Forest', 'Hidden Cave', 'Waterfall Crossing', 'Ancient Gate'];
 const obstacleAmbience = ['mountain', 'bridge', 'forest', 'cave', 'waterfall', 'gate'];
 const obstacleMovement = ['mountain', 'bridge', 'forest', 'cave', 'waterfall', 'gate'];
@@ -11,6 +12,9 @@ let currentAttempt = null;
 let puzzleId = null;
 let offlineMode = false;
 let authMode = 'register';
+let resetToken = new URL(window.location.href).searchParams.get('reset') || '';
+let toastGeneration = 0;
+if (resetToken) window.history.replaceState(null, '', window.location.pathname);
 
 function syncAudioToggle() {
   const toggles = document.querySelectorAll('.audio-toggle');
@@ -44,11 +48,16 @@ function showScreen(screenId) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-function showToast(message) {
+function showToast(message, type = 'info') {
   const toast = document.querySelector('#toast');
-  toast.textContent = message;
+  const labels = { success: 'Success', error: 'Error', warning: 'Warning', info: 'Notice' };
+  toast.dataset.type = type;
+  toast.textContent = `${labels[type] || labels.info}: ${message}`;
   toast.classList.add('visible');
-  window.setTimeout(() => toast.classList.remove('visible'), 2600);
+  const generation = ++toastGeneration;
+  window.setTimeout(() => {
+    if (generation === toastGeneration) toast.classList.remove('visible');
+  }, 3200);
 }
 
 function setAuthMode(mode) {
@@ -62,6 +71,7 @@ function setAuthMode(mode) {
   document.querySelector('#auth-form [name="email"]').required = registering;
   document.querySelector('#auth-form [name="confirmPassword"]').required = registering;
   document.querySelector('#auth-form [name="password"]').autocomplete = registering ? 'new-password' : 'current-password';
+  document.querySelector('#forgot-password-link').classList.toggle('hidden', registering);
   document.querySelectorAll('[data-auth-mode]').forEach(button => button.classList.toggle('active', button.dataset.authMode === mode));
   document.querySelector('#auth-message').textContent = '';
 }
@@ -231,14 +241,128 @@ async function handleAuthSubmit(event) {
       document.querySelector('#auth-form [name="username"]').value = body.username;
     } else {
       csrfToken = result.csrfToken;
-      player = result.user;
-      await refreshWelcome();
-      if (!currentAttempt) showScreen('intro-screen');
+      if (result.requiresTwoFactor) {
+        showScreen('login-challenge-screen');
+        document.querySelector('#login-totp-code').focus();
+      } else {
+        await finishLogin(result);
+      }
     }
   } catch (error) {
     audioManager.playSound('error');
     message.textContent = error.message;
   } finally { submit.disabled = false; }
+}
+
+async function finishLogin(result) {
+  csrfToken = result.csrfToken;
+  player = result.user;
+  await refreshWelcome();
+  if (!currentAttempt) showScreen('intro-screen');
+  if (result.message) showToast(result.message, 'success');
+}
+
+function showLogin() {
+  setAuthMode('login');
+  showScreen('auth-screen');
+  document.querySelector('#auth-form [name="username"]').focus();
+}
+
+function setFormMessage(selector, message, type = 'error') {
+  const element = document.querySelector(selector);
+  element.textContent = message;
+  element.classList.toggle('success', type === 'success');
+}
+
+async function requestPasswordReset(event) {
+  event.preventDefault();
+  const email = document.querySelector('#forgot-email').value.trim();
+  if (!email) return setFormMessage('#forgot-message', 'Please enter your email address.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return setFormMessage('#forgot-message', 'Please enter a valid email address.');
+  }
+  const button = document.querySelector('#forgot-submit');
+  button.disabled = true;
+  setFormMessage('#forgot-message', 'Processing your password reset request...', 'info');
+  try {
+    const result = await api('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+    setFormMessage('#forgot-message', result.message, 'success');
+  } catch (error) {
+    setFormMessage('#forgot-message', error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function submitPasswordReset(event) {
+  event.preventDefault();
+  const password = document.querySelector('#new-password').value;
+  const confirmation = document.querySelector('#confirm-new-password').value;
+  if (!password) return setFormMessage('#reset-message', 'Please enter your new password.');
+  if (password.length < 8 || password.length > 72) {
+    return setFormMessage('#reset-message', 'Your password does not meet the required security rules.');
+  }
+  if (password !== confirmation) return setFormMessage('#reset-message', 'Your passwords do not match. Please try again.');
+  if (!resetToken) return setFormMessage('#reset-message', 'This reset link is invalid. Please request a new link.');
+  const button = document.querySelector('#reset-submit');
+  button.disabled = true;
+  setFormMessage('#reset-message', 'Updating your password...', 'info');
+  try {
+    await api('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ token: resetToken, password }) });
+    resetToken = '';
+    document.querySelector('#reset-form').reset();
+    showScreen('reset-success-screen');
+  } catch (error) {
+    setFormMessage('#reset-message', error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function submitTotpLogin(event) {
+  event.preventDefault();
+  const code = document.querySelector('#login-totp-code').value.trim();
+  if (!/^\d{6}$/.test(code)) return setFormMessage('#login-totp-message', 'Enter the six-digit code from your authenticator app.');
+  const button = document.querySelector('#totp-login-submit');
+  button.disabled = true;
+  setFormMessage('#login-totp-message', 'Checking your code...', 'info');
+  try {
+    const result = await api('/api/auth/verify-2fa', { method: 'POST', body: JSON.stringify({ code }) });
+    await finishLogin(result);
+  } catch (error) {
+    setFormMessage('#login-totp-message', error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function submitRecoveryLogin(event) {
+  event.preventDefault();
+  const code = document.querySelector('#login-recovery-code').value.trim();
+  if (!code) return setFormMessage('#recovery-login-message', 'Please enter one of your recovery codes.');
+  const button = document.querySelector('#recovery-login-submit');
+  button.disabled = true;
+  setFormMessage('#recovery-login-message', 'Checking your recovery code...', 'info');
+  try {
+    const result = await api('/api/auth/verify-recovery', { method: 'POST', body: JSON.stringify({ code }) });
+    await finishLogin(result);
+  } catch (error) {
+    setFormMessage('#recovery-login-message', error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function cancelMfaLogin() {
+  try {
+    const result = await api('/api/auth/cancel-mfa', { method: 'POST', body: '{}' });
+    csrfToken = result.csrfToken;
+    document.querySelector('#totp-login-form').reset();
+    document.querySelector('#recovery-login-form').reset();
+    showLogin();
+  } catch (error) {
+    showToast(error.message, 'error');
+  }
 }
 
 async function logout() {
@@ -249,6 +373,7 @@ async function logout() {
     audioManager.playSound('logout');
     player = null;
     currentAttempt = null;
+    window.dispatchEvent(new CustomEvent('banana:logout'));
     document.querySelector('#guest-actions').classList.remove('hidden');
     document.querySelector('#player-actions').classList.add('hidden');
     document.querySelector('#logout-button').classList.add('hidden');
@@ -268,6 +393,25 @@ document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventL
 document.querySelectorAll('[data-home]').forEach(button => button.addEventListener('click', event => { event.preventDefault(); showScreen('welcome-screen'); }));
 document.querySelectorAll('[data-logout]').forEach(button => button.addEventListener('click', logout));
 document.querySelector('#auth-form').addEventListener('submit', handleAuthSubmit);
+document.querySelector('#forgot-password-link').addEventListener('click', () => {
+  document.querySelector('#forgot-form').reset();
+  setFormMessage('#forgot-message', '');
+  showScreen('forgot-screen');
+});
+document.querySelectorAll('[data-login]').forEach(button => button.addEventListener('click', showLogin));
+document.querySelector('#forgot-form').addEventListener('submit', requestPasswordReset);
+document.querySelector('#reset-form').addEventListener('submit', submitPasswordReset);
+document.querySelectorAll('[data-toggle-password]').forEach(button => button.addEventListener('click', () => {
+  const input = document.getElementById(button.dataset.togglePassword);
+  input.type = input.type === 'password' ? 'text' : 'password';
+  button.textContent = input.type === 'password' ? 'Show' : 'Hide';
+}));
+document.querySelector('#totp-login-form').addEventListener('submit', submitTotpLogin);
+document.querySelector('#recovery-login-form').addEventListener('submit', submitRecoveryLogin);
+document.querySelector('#use-recovery-button').addEventListener('click', () => showScreen('recovery-login-screen'));
+document.querySelector('#back-to-totp-button').addEventListener('click', () => showScreen('login-challenge-screen'));
+document.querySelector('#cancel-mfa-button').addEventListener('click', cancelMfaLogin);
+document.querySelector('#cancel-recovery-button').addEventListener('click', cancelMfaLogin);
 document.querySelector('#answer-form').addEventListener('submit', submitAnswer);
 document.querySelector('#begin-button').addEventListener('click', async () => {
   ensureAudioReady();
@@ -334,6 +478,14 @@ async function initialize() {
   try {
     const sessionData = await api('/api/session');
     csrfToken = sessionData.csrfToken;
+    if (resetToken) {
+      showScreen('reset-screen');
+      return;
+    }
+    if (sessionData.pendingAuthentication) {
+      showScreen('login-challenge-screen');
+      return;
+    }
     if (!sessionData.user) return;
     player = sessionData.user;
     await refreshWelcome();
@@ -342,4 +494,6 @@ async function initialize() {
 }
 
 initialize();
+initializeAccountSecurity();
 syncAudioToggle();
+document.addEventListener('banana-toast', event => showToast(event.detail.message, event.detail.type));
