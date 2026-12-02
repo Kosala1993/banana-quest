@@ -61,11 +61,86 @@
             <label id="username-label">Explorer name<input name="username" autocomplete="username" minlength="3" maxlength="20" required></label>
             <label id="email-label">Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
             <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+            <button class="text-button forgot-link hidden" id="forgot-password-link" type="button">Forgot Password?</button>
             <label id="confirm-label">Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
             <button class="button button-primary full-button" id="auth-submit" type="submit">Create account</button>
             <p class="form-message" id="auth-message" role="status" aria-live="polite"></p>
           </form>
         </div>
+      </div>
+    </section>
+
+    <section class="screen auth-screen hidden" id="forgot-screen" aria-labelledby="forgot-title">
+      <header class="topbar"><a class="wordmark" href="/" data-home><span class="brand-mark">B</span> Banana Quest</a><button class="text-button" type="button" data-login>Back to Login</button></header>
+      <div class="auth-form-wrap security-form-wrap">
+        <h1 id="forgot-title">Forgot Your Password?</h1>
+        <p>Don't worry, Explorer! Enter your registered email address and we will help you reset your password.</p>
+        <form id="forgot-form" novalidate>
+          <label for="forgot-email">Email Address</label>
+          <input id="forgot-email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="forgot-message">
+          <button class="button button-primary full-button" id="forgot-submit" type="submit">Send Reset Link</button>
+          <p class="form-message" id="forgot-message" role="status" aria-live="polite"></p>
+          <button class="text-button" type="button" data-login>Back to Login</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="screen auth-screen hidden" id="reset-screen" aria-labelledby="reset-title">
+      <header class="topbar"><a class="wordmark" href="/" data-home><span class="brand-mark">B</span> Banana Quest</a><button class="text-button" type="button" data-login>Back to Login</button></header>
+      <div class="auth-form-wrap security-form-wrap">
+        <h1 id="reset-title">Create Your New Password</h1>
+        <p>Choose a new password to protect your Banana Quest account. Your saved adventure and scores will remain unchanged.</p>
+        <p class="password-guidance">Use 8–72 characters. Your password must be at least 8 characters long.</p>
+        <form id="reset-form" novalidate>
+          <label for="new-password">New Password</label>
+          <div class="password-input-row"><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72"><button class="text-button" type="button" data-toggle-password="new-password">Show</button></div>
+          <label for="confirm-new-password">Confirm New Password</label>
+          <div class="password-input-row"><input id="confirm-new-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72"><button class="text-button" type="button" data-toggle-password="confirm-new-password">Show</button></div>
+          <button class="button button-primary full-button" id="reset-submit" type="submit">Reset Password</button>
+          <p class="form-message" id="reset-message" role="status" aria-live="polite"></p>
+          <button class="text-button" type="button" data-login>Back to Login</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="screen auth-screen hidden" id="reset-success-screen" aria-labelledby="reset-success-title">
+      <div class="auth-form-wrap security-form-wrap">
+        <p class="eyebrow">Explorer account</p>
+        <h1 id="reset-success-title">Password Reset Successful!</h1>
+        <p>Your password has been updated successfully. You can now log in with your new password.</p>
+        <button class="button button-primary" type="button" data-login>Go to Login</button>
+      </div>
+    </section>
+
+    <section class="screen auth-screen hidden" id="login-challenge-screen" aria-labelledby="login-challenge-title">
+      <div class="auth-form-wrap security-form-wrap">
+        <p class="eyebrow">Account protection</p>
+        <h1 id="login-challenge-title">One More Step, Explorer!</h1>
+        <p>Enter the six-digit code from your authenticator app to continue your Banana Quest adventure.</p>
+        <form id="totp-login-form" novalidate>
+          <label for="login-totp-code">Verification Code</label>
+          <input id="login-totp-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="login-totp-message">
+          <button class="button button-primary full-button" id="totp-login-submit" type="submit">Verify and Continue</button>
+          <p class="form-message" id="login-totp-message" role="status" aria-live="polite"></p>
+        </form>
+        <button class="text-button" id="use-recovery-button" type="button">Use Recovery Code</button>
+        <button class="text-button" id="cancel-mfa-button" type="button">Cancel Login</button>
+      </div>
+    </section>
+
+    <section class="screen auth-screen hidden" id="recovery-login-screen" aria-labelledby="recovery-login-title">
+      <div class="auth-form-wrap security-form-wrap">
+        <p class="eyebrow">Account protection</p>
+        <h1 id="recovery-login-title">Use a Recovery Code</h1>
+        <p>If you cannot access your authenticator app, enter one of your saved recovery codes.</p>
+        <form id="recovery-login-form" novalidate>
+          <label for="login-recovery-code">Recovery Code</label>
+          <input id="login-recovery-code" name="code" autocomplete="one-time-code" aria-describedby="recovery-login-message">
+          <button class="button button-primary full-button" id="recovery-login-submit" type="submit">Verify Recovery Code</button>
+          <p class="form-message" id="recovery-login-message" role="status" aria-live="polite"></p>
+        </form>
+        <button class="text-button" id="back-to-totp-button" type="button">Back to Authenticator Verification</button>
+        <button class="text-button" id="cancel-recovery-button" type="button">Cancel Login</button>
       </div>
     </section>
 
@@ -134,7 +209,117 @@
 
     <section class="screen end-screen hidden" id="end-screen" aria-labelledby="end-title"><div class="end-content"><p class="eyebrow" id="end-eyebrow">The Lost Jungle</p><h1 id="end-title">The path goes quiet.</h1><p id="end-copy"></p><div class="end-score"><span>Final score</span><strong id="end-score-value">0</strong></div><button class="button button-primary" id="end-restart" type="button">Restart Level</button><button class="button button-quiet" type="button" data-leaderboard>View Leaderboard</button><button class="text-button" data-logout type="button">Log out</button></div></section>
 
-    <dialog id="profile-dialog" class="profile-dialog"><div class="dialog-heading"><div><p class="eyebrow">Explorer record</p><h2>Player profile</h2></div><button class="icon-button" id="close-profile" type="button" aria-label="Close profile">×</button></div><p id="profile-username"></p><div id="results-list" class="results-list"></div></dialog>
+    <dialog id="profile-dialog" class="profile-dialog"><div class="dialog-heading"><div><p class="eyebrow">Explorer record</p><h2>Player profile</h2></div><button class="icon-button" id="close-profile" type="button" aria-label="Close profile">×</button></div><p id="profile-username"></p><div id="results-list" class="results-list"></div><button class="button button-quiet" id="account-security-button" type="button">Account Security</button></dialog>
+    <dialog id="security-dialog" class="profile-dialog security-dialog" aria-labelledby="security-title">
+      <div class="dialog-heading"><div><p class="eyebrow">Explorer account</p><h2 id="security-title">Account Security</h2></div><button class="icon-button" id="close-security" type="button" aria-label="Close account security">×</button></div>
+      <div id="security-overview">
+        <p>Manage your password and add extra protection to your Banana Quest account.</p>
+        <h3>Two-Factor Authentication</h3>
+        <p id="security-status" role="status" aria-live="polite"></p>
+        <p id="recovery-status"></p>
+        <div class="security-actions">
+          <button class="button button-primary" id="security-enable" type="button">Enable 2FA</button>
+          <button class="button button-quiet hidden" id="security-disable" type="button">Disable 2FA</button>
+          <button class="text-button" id="view-recovery-status" type="button">View Recovery Code Status</button>
+          <button class="text-button hidden" id="regenerate-recovery" type="button">Regenerate Recovery Codes</button>
+        </div>
+      </div>
+      <div id="security-flow" class="hidden">
+        <section class="security-step hidden" id="security-intro-view">
+          <h3>Secure Your Explorer Account</h3>
+          <p>Two-factor authentication adds an extra layer of protection. After entering your password, you will also need a verification code from your authenticator app.</p>
+          <button class="button button-primary" id="security-get-started" type="button">Get Started</button>
+          <button class="text-button" data-cancel-security type="button">Cancel</button>
+        </section>
+        <section class="security-step hidden" id="security-install-view">
+          <h3>Install an Authenticator App</h3>
+          <p>Install Google Authenticator or Microsoft Authenticator on your mobile phone. If you already have one, you can continue.</p>
+          <ul class="app-links">
+            <li><a href="https://support.google.com/accounts/answer/1066447" target="_blank" rel="noopener noreferrer">Google Authenticator information</a></li>
+            <li><a href="https://www.microsoft.com/security/mobile-authenticator-app" target="_blank" rel="noopener noreferrer">Microsoft Authenticator information</a></li>
+          </ul>
+          <button class="button button-primary" id="auth-app-ready" type="button">I Have an Authenticator App</button>
+          <button class="text-button" id="install-back" type="button">Back</button>
+          <button class="text-button" data-cancel-security type="button">Cancel</button>
+        </section>
+        <section class="security-step hidden" id="security-reauth-view">
+          <h3>Confirm Your Password</h3>
+          <p>For your safety, enter your current password before setting up an authenticator.</p>
+          <form id="security-reauth-form" novalidate>
+            <label for="security-password">Current Password</label>
+            <input id="security-password" name="password" type="password" autocomplete="current-password">
+            <button class="button button-primary" id="security-reauth-submit" type="submit">Continue</button>
+            <p class="form-message" id="security-reauth-message" role="status" aria-live="polite"></p>
+          </form>
+          <button class="text-button" id="reauth-back" type="button">Back</button>
+          <button class="text-button" data-cancel-security type="button">Cancel</button>
+        </section>
+        <section class="security-step hidden" id="security-qr-view">
+          <h3>Scan Your QR Code</h3>
+          <p>Open your authenticator app, select Add Account, and scan the QR code displayed below.</p>
+          <img id="setup-qr-code" class="setup-qr-code" alt="Locally generated authenticator setup QR code">
+          <p>If you cannot scan it, enter this manual setup key in your app:</p>
+          <label for="setup-manual-key">Manual Setup Key</label>
+          <div class="password-input-row"><input id="setup-manual-key" readonly><button class="text-button" id="copy-setup-key" type="button">Copy Key</button></div>
+          <p class="password-guidance">Keep this key private. Anyone who has it can create your verification codes.</p>
+          <button class="button button-primary" id="setup-next" type="button">Next</button>
+          <button class="text-button" id="setup-qr-back" type="button">Back</button>
+          <button class="text-button" data-cancel-security type="button">Cancel</button>
+        </section>
+        <section class="security-step hidden" id="security-verify-view">
+          <h3>Verify Your Authenticator</h3>
+          <p>Enter the six-digit code displayed in your authenticator app to confirm setup.</p>
+          <form id="setup-code-form" novalidate>
+            <label for="setup-totp-code">Six-digit code</label>
+            <input id="setup-totp-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="setup-code-message">
+            <button class="button button-primary" id="setup-code-submit" type="submit">Verify and Enable</button>
+            <p class="form-message" id="setup-code-message" role="status" aria-live="polite"></p>
+          </form>
+          <button class="text-button" id="setup-verify-back" type="button">Back</button>
+          <button class="text-button" data-cancel-security type="button">Cancel</button>
+        </section>
+        <section class="security-step hidden" id="recovery-codes-view">
+          <h3 id="recovery-codes-title">Save Your Recovery Codes</h3>
+          <p id="recovery-codes-description">These recovery codes can help you log in if you lose access to your authenticator app. Save them somewhere safe.</p>
+          <pre id="recovery-code-list" class="recovery-code-list" aria-label="One-time recovery codes"></pre>
+          <div class="security-actions">
+            <button class="button button-quiet" id="copy-recovery-codes" type="button">Copy Recovery Codes</button>
+            <button class="button button-quiet" id="download-recovery-codes" type="button">Download Recovery Codes</button>
+          </div>
+          <label class="save-code-confirm"><input id="saved-recovery-codes" type="checkbox"> I have saved my recovery codes.</label>
+          <button class="button button-primary" id="finish-security-setup" type="button" disabled>Finish Setup</button>
+        </section>
+        <section class="security-step hidden" id="security-success-view">
+          <h3>Two-Factor Authentication Enabled!</h3>
+          <p>Great job, Explorer! Your account now has extra protection. You will need your authenticator code when logging in.</p>
+          <button class="button button-primary" id="security-success-finish" type="button">Finish</button>
+        </section>
+        <section class="security-step hidden" id="security-disable-view">
+          <h3>Disable Two-Factor Authentication?</h3>
+          <p>Disabling two-factor authentication will remove an extra layer of protection from your account. This cannot be undone. Confirm your password and enter a current authenticator code or an unused recovery code to continue.</p>
+          <form id="disable-2fa-form" novalidate>
+            <label for="disable-password">Current Password</label><input id="disable-password" name="password" type="password" autocomplete="current-password">
+            <label for="disable-totp-code">Authenticator Code (or use the recovery code field)</label><input id="disable-totp-code" name="code" inputmode="numeric" maxlength="6">
+            <label for="disable-recovery-code">Recovery Code</label><input id="disable-recovery-code" name="recoveryCode" autocomplete="one-time-code">
+            <button class="button button-primary" id="disable-2fa-submit" type="submit">Continue</button>
+            <p class="form-message" id="disable-2fa-message" role="status" aria-live="polite"></p>
+          </form>
+          <button class="text-button" id="keep-2fa" type="button">Keep 2FA Enabled</button>
+        </section>
+        <section class="security-step hidden" id="security-regenerate-view">
+          <h3>Regenerate Recovery Codes?</h3>
+          <p>This replaces every existing recovery code and cannot be undone. Confirm your password and enter a current authenticator code; save the new codes before finishing.</p>
+          <form id="regenerate-codes-form" novalidate>
+            <label for="regenerate-password">Current Password</label><input id="regenerate-password" name="password" type="password" autocomplete="current-password">
+            <label for="regenerate-totp-code">Authenticator Code</label><input id="regenerate-totp-code" name="code" inputmode="numeric" maxlength="6">
+            <button class="button button-primary" id="regenerate-codes-submit" type="submit">Regenerate Recovery Codes</button>
+            <p class="form-message" id="regenerate-codes-message" role="status" aria-live="polite"></p>
+          </form>
+          <button class="text-button" id="cancel-regenerate" type="button">Cancel</button>
+        </section>
+      </div>
+      <p class="form-message" id="security-message" role="status" aria-live="polite"></p>
+    </dialog>
     <dialog id="leaderboard-dialog" class="leaderboard-dialog" aria-labelledby="leaderboard-title">
       <div class="leaderboard-heading">
         <div><p class="eyebrow">Level 1 · The Lost Jungle</p><h2 id="leaderboard-title">Jungle Champions</h2><p class="leaderboard-subtitle">Meet the explorers who escaped the Lost Jungle!</p></div>

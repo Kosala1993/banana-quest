@@ -226,3 +226,35 @@ input:focus { border-color: var(--leaf); outline: 2px solid rgba(54,119,91,.18);
 .audio-settings { margin: 12px auto; padding: 12px; max-width: 420px; }
 .audio-settings summary { cursor: pointer; }
 .audio-settings label { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.security-form-wrap { max-width: 520px; margin: 0 auto; padding: 48px 24px; }
+.security-form-wrap > p { color: var(--muted); line-height: 1.6; }
+.forgot-link { justify-self: start; margin-top: -5px; }
+.password-guidance { color: var(--muted); font-size: 13px; }
+.password-input-row { display: flex; align-items: center; gap: 10px; }
+.password-input-row input { flex: 1; min-width: 0; }
+.password-input-row .text-button { flex: none; }
+.security-dialog { width: min(620px, calc(100% - 30px)); max-height: calc(100vh - 40px); overflow-y: auto; }
+.security-dialog h3 { margin: 18px 0 8px; color: var(--forest); font: 20px "Paytone One", Georgia, serif; }
+.security-dialog p { line-height: 1.55; }
+.security-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; }
+.security-actions .text-button { text-align: left; }
+.security-step > p { color: #4b6657; }
+.app-links { display: grid; gap: 8px; padding-left: 20px; }
+.app-links a { color: var(--forest); font-weight: 700; }
+.setup-qr-code { display: block; width: 220px; height: 220px; margin: 16px auto; border: 8px solid white; }
+#setup-manual-key { font-family: ui-monospace, Consolas, monospace; letter-spacing: 1px; }
+.save-code-confirm { display: flex; grid-template-columns: auto 1fr; align-items: center; gap: 10px; margin: 16px 0; }
+.save-code-confirm input { width: 18px; height: 18px; margin: 0; }
+.recovery-code-list { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 14px; color: var(--forest-deep); background: white; font: 14px/1.8 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.toast[data-type="success"] { background: #20583d; }
+.toast[data-type="error"] { background: #8d3028; }
+.toast[data-type="warning"] { background: #704b16; }
+.toast[data-type="info"] { background: var(--forest-deep); }
+.form-message[role="status"] { overflow-wrap: anywhere; }
+
+@media (max-width: 430px) {
+  .security-dialog { padding: 18px 14px; }
+  .security-form-wrap { padding: 32px 20px; }
+  .setup-qr-code { width: 190px; height: 190px; }
+  .security-actions { align-items: stretch; }
+}
